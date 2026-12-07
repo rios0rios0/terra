@@ -36,7 +36,7 @@ make build
 go fmt ./...
 go vet ./...
 
-# Full pipeline using Makefile targets (automatically clones pipelines project via HTTPS)
+# Full pipeline using Makefile targets (needs the pipelines checkout at SCRIPTS_DIR)
 make lint    # Runs golangci-lint via pipelines project
 make test    # Runs tests via pipelines project
 make sast    # Runs security scanning via pipelines project
@@ -53,17 +53,17 @@ make all     # Runs lint + sast + test
 - **Bug fixes require unit tests** that reproduce the issue before fixing it
 - **Never test private methods directly** - test through public interfaces with sufficient coverage
 - The CI pipeline uses rios0rios0/pipelines project and runs golangci-lint, SAST security scanning (CodeQL, Semgrep, Trivy, Gitleaks)
-- Makefile automatically clones pipelines project using HTTPS (no SSH keys required)
+- `make lint`/`make test`/`make sast` come from the pipelines makefiles that the Makefile includes from `SCRIPTS_DIR` (default `$HOME/Development/github.com/rios0rios0/pipelines`); without that checkout those targets don't exist
 
 ### Environment Configuration
 Terra requires environment variables for cloud provider configuration. Create a `.env` file:
 
 ```bash
-# Required for AWS
+# AWS (TERRA_CLOUD is optional; the role ARN alone selects AWS)
 TERRA_CLOUD=aws
 TERRA_AWS_ROLE_ARN=arn:aws:iam::123456789012:role/terraform-role
 
-# Required for Azure
+# Azure (TERRA_CLOUD is optional; the subscription ID alone selects Azure)
 TERRA_CLOUD=azure
 TERRA_AZURE_SUBSCRIPTION_ID=12345678-1234-1234-1234-123456789012
 
@@ -92,16 +92,16 @@ TF_VAR_region=us-west-2
 This repository uses the [rios0rios0/pipelines](https://github.com/rios0rios0/pipelines) project for standardized CI/CD operations:
 
 - **CI Pipeline**: Uses `rios0rios0/pipelines/.github/workflows/go-binary.yaml@main`
-- **Local Development**: Use Makefile targets which automatically handle pipelines integration
+- **Local Development**: Use Makefile targets; they need the pipelines checkout at `SCRIPTS_DIR`
 - **Linting**: Run `make lint` instead of manual script execution
 - **Testing**: Run `make test` to execute all tests with coverage reporting
 - **Security Scanning**: Run `make sast` for security analysis
 - **All Checks**: Run `make all` to execute lint + sast + test
 
-### Automatic Pipelines Setup
-The Makefile automatically handles pipelines project setup using HTTPS (no SSH configuration required):
+### Pipelines Setup
+The Makefile includes `makefiles/common.mk` and `makefiles/golang.mk` from a local pipelines checkout at `SCRIPTS_DIR` (default `$HOME/Development/github.com/rios0rios0/pipelines`; override with `SCRIPTS_DIR=...`). It does not clone the checkout itself:
 ```bash
-# All these targets automatically clone/update pipelines project as needed
+# All these targets need the pipelines checkout at SCRIPTS_DIR
 make lint    # Linting via pipelines/global/scripts/golangci-lint/run.sh
 make test    # Testing via pipelines/global/scripts/golang/test/run.sh
 make sast    # Security scanning via pipelines project
@@ -324,7 +324,8 @@ type DependencyBuilder struct { /* ... */ }
 
 func NewDependencyBuilder() *DependencyBuilder { /* ... */ }
 func (b *DependencyBuilder) WithName(name string) *DependencyBuilder { /* ... */ }
-func (b *DependencyBuilder) Build() entities.Dependency { /* ... */ }
+func (b *DependencyBuilder) Build() any { /* ... */ }                           // testkit builder contract
+func (b *DependencyBuilder) BuildDependency() entities.Dependency { /* ... */ } // typed accessor
 ```
 
 **Example Infrastructure Builder Structure:**
@@ -441,7 +442,7 @@ test/                    # Test helpers organized by domain/infrastructure layer
 - **Parallel output prefixing**: On the terra-managed `--parallel=N` path, each worker's terragrunt stdout/stderr is streamed through a `LinePrefixWriter` (`internal/infrastructure/repositories/line_prefix_writer.go`) and tagged with the module's base directory name (e.g. `[module-a]`), colorized per module on a TTY (honoring `NO_COLOR`) and serialized so lines never interleave mid-line. It flows through the `ParallelShellRepository` port implemented by `StdShellRepository.ExecuteCommandWithPrefix`; `ParallelStateCommand` derives the label via `filepath.Base(modulePath)`. The terragrunt-managed `--all` path keeps terragrunt's own native prefixing.
 - **Educational validation errors**: When a user passes `--only`/`--skip` without `--parallel`, terra fatalfs with a multi-line error that echoes the command they typed and prints both valid escape hatches (`--parallel=5 --skip=mod` AND `--all --filter='!mod'`) as copy-pasteable examples. Same treatment for the `--parallel` + `--all` conflict. When a user passes terragrunt-only queue/filter flags (`--filter`, `--queue-exclude-dir`, `--queue-include-dir`) alongside `--parallel=N`, terra logs a non-fatal warning because the flags are silently ignored by the worker pool. These error builders live in `internal/domain/commands/run_from_root_error_builders.go` as `BuildSelectionFlagsError` and `BuildParallelAllConflictError`; update them (and the unit tests in `run_from_root_error_builders_test.go`) when changing validation messages.
 - **Confirmation flags**: `--yes` / `-y` injects Terragrunt's `--non-interactive` plus Terraform's `-auto-approve`; `--no` / `-n` injects only `--non-interactive` (Terraform's apply prompt aborts). Required for `--parallel` with `apply`/`destroy`. The legacy `--reply` / `-r` flags still work but are deprecated and emit a migration warning.
-- **Pre-execution steps**: `RunAdditionalBeforeCommand` runs before the main terragrunt command: switches cloud account (if `TERRA_CLOUD` is set), initializes terraform (if not already done), and selects the workspace (if `TERRA_WORKSPACE` is set).
+- **Pre-execution steps**: `RunAdditionalBeforeCommand` runs before the main terragrunt command: switches cloud account (when `TERRA_CLOUD` is set, or when exactly one of `TERRA_AWS_ROLE_ARN` / `TERRA_AZURE_SUBSCRIPTION_ID` is set), initializes terraform (if not already done), and selects the workspace (if `TERRA_WORKSPACE` is set).
 - **Clearing caches**: `terra clear` removes local `.terraform` and `.terragrunt-cache` directories. Use `terra clear --global` to also remove the centralized cache directories.
 
 ## Common Tasks
@@ -458,13 +459,14 @@ test/                    # Test helpers organized by domain/infrastructure layer
 
 ### Environment Variables Reference
 ```bash
-# Cloud provider (optional - required for account/subscription switching features)
+# Cloud provider (optional; when unset, the adapter is picked from whichever credential
+# variable below is set; set it when both are)
 TERRA_CLOUD=aws|azure
 
-# AWS specific (required if TERRA_CLOUD=aws and role switching needed)
+# AWS specific (required for role switching on AWS)
 TERRA_AWS_ROLE_ARN=arn:aws:iam::account:role/name
 
-# Azure specific (required if TERRA_CLOUD=azure and subscription switching needed)
+# Azure specific (required for subscription switching on Azure)
 TERRA_AZURE_SUBSCRIPTION_ID=subscription-id
 
 # Terraform workspace (optional)
@@ -509,7 +511,7 @@ TF_VAR_*=value
 - **Linting Time**: 2-5 minutes with `make lint`
 - **Testing Time**: 1-2 minutes with `make test`, includes coverage reporting
 - **Dependencies**: DIG-based dependency injection with cobra CLI, no code generation needed
-- **Pipelines**: Use Makefile targets which automatically handle pipelines project via HTTPS
+- **Pipelines**: Use Makefile targets; they need the pipelines checkout at `SCRIPTS_DIR`
 - **Install Failures**: `terra install` and `terra self-update` will fail in restricted network environments - this is expected behavior
 
 Always validate changes by building, testing, and running the basic terra commands to ensure functionality is preserved.

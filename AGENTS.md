@@ -16,7 +16,8 @@ make install            # Build and copy to ~/.local/bin/terra
 make debug              # Build with debug symbols (-N -l)
 make run                # go run ./cmd/terra
 
-# Quality gates (use pipelines project, auto-cloned via HTTPS)
+# Quality gates (targets come from the pipelines checkout at SCRIPTS_DIR, see above;
+# without that checkout these targets do not exist)
 make lint               # golangci-lint (~2-5 min; allow a timeout above that)
 make test               # Tests with coverage (~1-2 min)
 make sast               # Security scanning (CodeQL, Semgrep, Trivy, Gitleaks)

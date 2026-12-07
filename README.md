@@ -303,7 +303,7 @@ TF_VAR_region=us-west-2
 # GITHUB_TOKEN=your-token
 ```
 
-**Note**: If `TERRA_CLOUD` is specified, it must be set to either "aws" or "azure". This enables cloud-specific features like role switching for AWS or subscription switching for Azure.
+**Note**: If `TERRA_CLOUD` is specified, it must be set to either "aws" or "azure". Cloud-specific features (role switching for AWS, subscription switching for Azure) also work without it: a non-empty `TERRA_AWS_ROLE_ARN` selects AWS and a non-empty `TERRA_AZURE_SUBSCRIPTION_ID` selects Azure. If both are set without `TERRA_CLOUD`, terra logs a warning and skips account switching.
 
 If you have some input variables, you can use environment variables (`.env`) with the prefix `TF_VAR_`:
 ```bash
