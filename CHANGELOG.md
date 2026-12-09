@@ -22,6 +22,14 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [1.18.22] - 2026-12-09
+
+### Changed
+
+- changed the Go module `golang.org/x/crypto` from `v0.59.0` to `v0.60.0`
+- corrected `AGENTS.md` and `.github/copilot-instructions.md`, which claimed the `Makefile` clones the pipelines project, and documented in `.github/copilot-instructions.md` and `README.md` that account switching auto-detects the cloud from the credential variables when `TERRA_CLOUD` is unset
+- updated the shared ignore rules of `rios0rios0/pipelines` in `.gitignore`
+
 ## [1.18.21] - 2026-11-25
 
 ### Changed
