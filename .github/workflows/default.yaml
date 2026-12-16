@@ -23,6 +23,8 @@ jobs:
       checks: 'write' # code_check-style_golangci_lint
       security-events: 'write' # security-sast_codeql
       contents: 'write' # delivery-release
+      id-token: 'write' # delivery-binary (build provenance attestation of the release archives)
+      attestations: 'write' # delivery-binary (build provenance attestation of the release archives)
     with:
       binary_name: 'terra'
       # The shared pipeline runs the tests without the race detector, which is how two data races
