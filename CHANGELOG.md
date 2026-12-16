@@ -22,6 +22,14 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [1.18.23] - 2026-12-16
+
+### Changed
+
+- changed the Go module `golang.org/x/text` from `v0.44.0` to `v0.45.0`
+- changed the Go modules `github.com/rios0rios0/cliforge` from `v0.5.4` to `v0.5.5`, `github.com/rios0rios0/testkit` from `v0.3.9` to `v0.3.10`, `golang.org/x/crypto` from `v0.60.0` to `v0.61.0`, `golang.org/x/sys` from `v0.50.0` to `v0.51.0` and `golang.org/x/term` from `v0.48.0` to `v0.49.0`
+- changed the Go version from `1.27.4` to `1.27.5`
+
 ## [1.18.22] - 2026-12-09
 
 ### Changed
