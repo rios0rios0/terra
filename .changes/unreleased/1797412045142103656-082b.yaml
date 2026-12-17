@@ -1,3 +1,0 @@
-kind: 'Changed'
-body: 'changed the Go modules `github.com/rios0rios0/cliforge` from `v0.5.5` to `v0.5.6`, `github.com/rios0rios0/testkit` from `v0.3.10` to `v0.3.11` and `golang.org/x/crypto` from `v0.61.0` to `v0.62.0`'
-time: '2026-12-16T09:07:25.142103656Z'
