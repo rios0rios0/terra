@@ -63,7 +63,20 @@ curl -fsSL https://raw.githubusercontent.com/rios0rios0/terra/main/install.sh | 
 
 # Force reinstallation
 curl -fsSL https://raw.githubusercontent.com/rios0rios0/terra/main/install.sh | sh -s -- --force
+
+# Install only when the build provenance is verified too
+curl -fsSL https://raw.githubusercontent.com/rios0rios0/terra/main/install.sh | sh -s -- --attestation require
 ```
+
+#### Build Provenance
+
+The script finds the latest release on github.com instead of the GitHub API, so it needs no token, and it installs the archive only when its SHA-256 matches the `checksums.txt` published with the release. From `1.19.0` on, every release archive also carries a GitHub artifact attestation, signed by the shared Go binary workflow of [rios0rios0/pipelines](https://github.com/rios0rios0/pipelines) that built it, and the release publishes it as `attestation.jsonl`. When the [GitHub CLI](https://cli.github.com/) (`2.51.0` or later) is installed, the script runs `gh attestation verify` on the archive with that file, after the checksum, with no token and no request to the GitHub API, and installs nothing unless it proves that this workflow built the archive from `rios0rios0/terra` on a GitHub-hosted runner. With such a `gh`, the script refuses a release from `1.19.0` on whose `attestation.jsonl` cannot be downloaded, in every mode but `skip`, unless `gh` holds a token for github.com (`gh auth login` or `GH_TOKEN`) to fetch the attestation from the API instead.
+
+`--attestation` (or `TERRA_ATTESTATION`) sets what happens when the script cannot verify the archive:
+
+- `auto` (the default) warns and relies on the checksum alone when `gh` is missing or older than `2.51.0`, and for a release older than `1.19.0` named with `--version`, which carries no attestation. The latest release is never exempted for its age; without a token, though, one older than `1.19.0` is installed on its checksum alone, which `require` refuses.
+- `require` fails in each of those cases instead, before downloading the archive.
+- `skip` never verifies the attestation.
 
 ### Alternative Installation Methods
 
