@@ -141,6 +141,8 @@ terra self-update --force     # Skip confirmation prompts
 
 `terra self-update` installs a release only once its checksums match and `gh attestation verify` proves its
 build provenance; `TERRA_ATTESTATION` (`auto`, `require` or `skip`) sets what happens when `gh` cannot verify it.
+`install.sh` verifies the archive it installs the same way, and `self_update_attestation_test.go` holds its
+`SIGNER_WORKFLOW` and `BUNDLED_SINCE` to the policy in `self_update_attestation.go`: change them together.
 
 ### Main Terra Commands (require terraform/terragrunt)
 ```bash
