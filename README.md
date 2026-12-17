@@ -244,6 +244,8 @@ terra self-update --force
 terra self-update --dry-run
 ```
 
+From `1.19.0` on, `terra self-update` verifies the release it installs. It checks the archive's SHA-256 against the release's `checksums.txt` and the digest GitHub reports, and then has `gh attestation verify` prove its build provenance: from the release's `attestation.jsonl` with no token, or through the API when `gh` holds one. `TERRA_ATTESTATION` sets what happens when `gh` cannot verify the archive: `auto`, the default, warns and relies on the digests alone when `gh` is missing or older than `2.51.0`, `require` refuses, and `skip` never verifies. A release from `1.19.0` on whose `attestation.jsonl` cannot be downloaded is refused when `gh` holds no token, in `auto` too. An archive `gh` does not verify is never installed, and every refusal leaves the running binary untouched.
+
 #### Dependency Management
 ```bash
 # Install dependencies (prompts for updates if newer versions available)
