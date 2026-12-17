@@ -317,7 +317,9 @@ func (it *RunFromRootCommand) isParallelCommand(arguments []string) bool {
 // relies on Terragrunt's default-on CAS (Content Addressable Store) for Git clone
 // deduplication.
 func (it *RunFromRootCommand) configureCacheEnvironment() {
-	const dirPermissions = 0o755
+	// Owner and group only: the caches hold nothing anyone else needs to read, and an
+	// existing directory keeps its own mode, since MkdirAll changes only those it creates.
+	const dirPermissions = 0o750
 
 	moduleDir, moduleDirErr := it.settings.GetModuleCacheDir()
 	if moduleDirErr != nil {
