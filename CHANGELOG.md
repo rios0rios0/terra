@@ -22,6 +22,22 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-17
+
+### Added
+
+- added the `id-token: write` and `attestations: write` grants to the CI/CD workflow, so the shared Go binary pipeline attests the build provenance of each release's archives with GitHub artifact attestations, verifiable with `gh attestation verify <archive> --repo rios0rios0/terra --signer-workflow rios0rios0/pipelines/.github/workflows/go-binary.yaml`
+- added the build provenance check to `self-update`: from `1.19.0` on, `terra self-update` installs a release only once `gh attestation verify` proves that the Go binary workflow of `rios0rios0/pipelines` built it, from the `attestation.jsonl` of the release with no token, or through the GitHub API when `gh` holds one; `TERRA_ATTESTATION` sets what happens when `gh` cannot verify it
+
+### Changed
+
+- changed the Go module `github.com/rios0rios0/cliforge` from `v0.5.6` to `v0.6.0`
+- changed the Go modules `github.com/rios0rios0/cliforge` from `v0.5.5` to `v0.5.6`, `github.com/rios0rios0/testkit` from `v0.3.10` to `v0.3.11` and `golang.org/x/crypto` from `v0.61.0` to `v0.62.0`
+
+### Fixed
+
+- fixed `make lint`, which golangci-lint `2.16.0` (rios0rios0/pipelines#872) failed on unchanged code: `terra` now creates its module and provider cache directories with mode `0750` instead of `0755` (gosec G301), and the `0755` mode `terra install` gives the Terraform and Terragrunt binaries states why it needs more than `0600` (gosec G302)
+
 ## [1.18.23] - 2026-12-16
 
 ### Changed
