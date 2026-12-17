@@ -43,7 +43,9 @@ func TestSelfUpdateController_GetBind(t *testing.T) {
 		// THEN: Should return correct binding details
 		assert.Equal(t, "self-update", bind.Use)
 		assert.Equal(t, "Update terra to the latest version", bind.Short)
-		assert.Equal(t, "Download and install the latest version of terra from GitHub releases.", bind.Long)
+		assert.Equal(t, "Download the latest version of terra from GitHub releases and install it once the archive "+
+			"matches the release's checksums and gh attestation verify proves its build provenance. "+
+			"TERRA_ATTESTATION (auto, require or skip) sets what happens when gh cannot verify it.", bind.Long)
 	})
 }
 

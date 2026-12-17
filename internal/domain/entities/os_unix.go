@@ -28,8 +28,11 @@ func (it *OSUnix) Remove(tempFilePath string) error {
 }
 
 func (it *OSUnix) MakeExecutable(filePath string) error {
+	// The Terraform and Terragrunt binaries `terra install` puts in place must stay executable by
+	// every user who runs them: 0755 is the mode a program installed for everyone has, and the
+	// files hold nothing secret.
 	// nosemgrep: go.lang.correctness.permissions.file_permission.incorrect-default-permission
-	err := os.Chmod(filePath, osOrwxGrxUx)
+	err := os.Chmod(filePath, osOrwxGrxUx) //nolint:gosec // G302: see above
 	if err != nil {
 		err = fmt.Errorf("failed to perform change binary permissions using 'chmod': %w", err)
 	}

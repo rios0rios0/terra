@@ -139,6 +139,9 @@ terra self-update --dry-run   # Show what would be updated without performing it
 terra self-update --force     # Skip confirmation prompts
 ```
 
+`terra self-update` installs a release only once its checksums match and `gh attestation verify` proves its
+build provenance; `TERRA_ATTESTATION` (`auto`, `require` or `skip`) sets what happens when `gh` cannot verify it.
+
 ### Main Terra Commands (require terraform/terragrunt)
 ```bash
 # Apply all subdirectories in path
@@ -421,7 +424,7 @@ test/                    # Test helpers organized by domain/infrastructure layer
 - `internal/domain/commands/parallel_state_command.go` - Parallel execution of terragrunt commands across modules
 - `internal/domain/commands/state_utils.go` - Flag utilities for state manipulation and parallel flags
 - `internal/domain/commands/version_command.go` - Version display command
-- `internal/domain/commands/self_update_command.go` - Self-update from GitHub releases
+- `internal/domain/commands/self_update_command.go` - Self-update from GitHub releases, verified by their checksums and build provenance (`self_update_attestation.go`)
 - `internal/infrastructure/controllers/helpers/arguments_helper.go` - Command argument parsing
 
 ### DIG Dependency Injection and Cobra CLI
