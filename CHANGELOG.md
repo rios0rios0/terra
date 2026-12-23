@@ -22,6 +22,22 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-23
+
+### Added
+
+- added `.github/CODEOWNERS` naming `@rios0rios0` the code owner of every path, so the code-owner review the default branch requires needs the owner's approval
+- added a build provenance check to `install.sh`: when the GitHub CLI (`2.51.0` or later) is installed, `gh attestation verify` must prove, from the `attestation.jsonl` the release publishes, that the shared Go binary workflow of `rios0rios0/pipelines` built the archive from this repository on a GitHub-hosted runner, or nothing is installed; with such a `gh`, a release from `1.19.0` on whose `attestation.jsonl` cannot be downloaded is installed only when `gh` holds a token to verify the archive through the GitHub API, and `--attestation` (or `TERRA_ATTESTATION`) sets what happens when `gh` cannot verify it: `auto`, the default, warns and relies on the checksum alone, `require` refuses, and `skip` never verifies
+
+### Changed
+
+- changed `install.sh` to install the downloaded archive only when its SHA-256 matches the `checksums.txt` published with the release, failing when it does not match, the release publishes no checksums, or no SHA-256 tool is available
+- changed the Go module `github.com/gabriel-vasile/mimetype` from `v1.4.16` to `v1.4.17`
+
+### Fixed
+
+- fixed `install.sh` failing with HTTP 403 when many installs shared one address, such as the jobs of a CI runner pool: it now finds the latest release on github.com instead of the GitHub REST API, whose anonymous limit is 60 requests an hour per address
+
 ## [1.19.0] - 2026-12-17
 
 ### Added
