@@ -7,8 +7,8 @@ require (
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/joho/godotenv v1.5.1
 	github.com/kelseyhightower/envconfig v1.4.0
-	github.com/rios0rios0/cliforge v0.6.0
-	github.com/rios0rios0/testkit v0.3.11
+	github.com/rios0rios0/cliforge v0.7.0
+	github.com/rios0rios0/testkit v0.4.0
 	github.com/sirupsen/logrus v1.10.2
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
