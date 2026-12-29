@@ -22,6 +22,16 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [1.20.1] - 2026-12-29
+
+### Changed
+
+- changed the Go modules `github.com/rios0rios0/cliforge` from `v0.6.0` to `v0.7.0` and `github.com/rios0rios0/testkit` from `v0.3.11` to `v0.4.0`
+
+### Fixed
+
+- fixed `terra install` stopping on a machine without Terraform while the HashiCorp version service is down: when that service fails, it now looks up the latest Terraform version in the GitHub releases of Terraform
+
 ## [1.20.0] - 2026-12-23
 
 ### Added

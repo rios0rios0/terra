@@ -1,3 +1,0 @@
-kind: 'Fixed'
-body: 'fixed `terra install` stopping on a machine without Terraform while the HashiCorp version service is down: when that service fails, it now looks up the latest Terraform version in the GitHub releases of Terraform'
-time: '2026-12-29T19:06:17.178111645Z'
