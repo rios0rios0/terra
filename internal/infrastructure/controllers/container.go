@@ -11,12 +11,16 @@ func RegisterProviders(container *dig.Container) error {
 	if err := container.Provide(func() []entities.Dependency {
 		return []entities.Dependency{
 			{
-				Name:              "Terraform",
-				CLI:               "terraform",
-				BinaryURL:         "https://releases.hashicorp.com/terraform/%[1]s/terraform_%[1]s_%[2]s_%[3]s.zip",
-				VersionURL:        "https://checkpoint-api.hashicorp.com/v1/check/terraform",
-				RegexVersion:      `"current_version":"([^"]+)"`,
-				FormattingCommand: []string{"fmt", "-recursive"},
+				Name:         "Terraform",
+				CLI:          "terraform",
+				BinaryURL:    "https://releases.hashicorp.com/terraform/%[1]s/terraform_%[1]s_%[2]s_%[3]s.zip",
+				VersionURL:   "https://checkpoint-api.hashicorp.com/v1/check/terraform",
+				RegexVersion: `"current_version":"([^"]+)"`,
+				// GitHub rather than HashiCorp's Releases API, which has failed together
+				// with the source above. The pattern accepts stable versions only.
+				FallbackVersionURL:   "https://api.github.com/repos/hashicorp/terraform/releases/latest",
+				FallbackRegexVersion: `"tag_name":\s*"v(\d+\.\d+\.\d+)"`,
+				FormattingCommand:    []string{"fmt", "-recursive"},
 			},
 			{
 				Name:              "Terragrunt",

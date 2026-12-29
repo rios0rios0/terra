@@ -59,7 +59,7 @@ func NewInstallDependenciesCommand() *InstallDependenciesCommand {
 
 func (it *InstallDependenciesCommand) Execute(dependencies []entities.Dependency) {
 	for _, dependency := range dependencies {
-		latestVersion, err := fetchLatestVersion(dependency.VersionURL, dependency.RegexVersion)
+		latestVersion, err := lookUpLatestVersion(dependency)
 		if err != nil {
 			handleFailedVersionLookup(dependency, err)
 			continue
@@ -108,6 +108,28 @@ func handleFailedVersionLookup(dependency entities.Dependency, err error) {
 		logger.Fatalf("Could not find the latest %s version to install: %s", dependency.Name, err)
 	}
 	logger.Warnf("Could not check for a newer %s, keeping the installed one: %s", dependency.Name, err)
+}
+
+// lookUpLatestVersion asks the dependency's version source and, when that fails
+// and the dependency has one, its fallback.
+func lookUpLatestVersion(dependency entities.Dependency) (string, error) {
+	version, err := fetchLatestVersion(dependency.VersionURL, dependency.RegexVersion)
+	if err == nil || dependency.FallbackVersionURL == "" {
+		return version, err
+	}
+
+	logger.Warnf("Could not look up the latest %s version, trying its fallback source: %s", dependency.Name, err)
+	version, fallbackErr := fetchLatestVersion(dependency.FallbackVersionURL, dependency.FallbackRegexVersion)
+	if fallbackErr != nil {
+		return "", errors.Join(err, fallbackErr)
+	}
+
+	return version, nil
+}
+
+// LookUpLatestVersionPublic exposes lookUpLatestVersion for external (black-box) tests.
+func LookUpLatestVersionPublic(dependency entities.Dependency) (string, error) {
+	return lookUpLatestVersion(dependency)
 }
 
 // fetch the latest version of software from a URL, retrying the failures that

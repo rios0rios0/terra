@@ -245,6 +245,134 @@ func TestFetchLatestVersion(t *testing.T) {
 	})
 }
 
+func TestLookUpLatestVersion(t *testing.T) {
+	t.Parallel()
+
+	// The two sources answer with different versions, so a test can tell which one was read.
+	const (
+		sourceBody      = `{"current_version":"1.2.1"}`
+		fallbackBody    = `{"tag_name":"v1.2.0"}`
+		fallbackPattern = `"tag_name":"v([^"]+)"`
+		errorBody       = `<title>502 Bad Gateway</title>`
+	)
+
+	t.Run("should not ask the fallback when the version source answers", func(t *testing.T) {
+		t.Parallel()
+		// GIVEN: A version source and a fallback that both work
+		source, _ := scriptedVersionServer(t, sourceBody, http.StatusOK)
+		fallback, fallbackRequests := scriptedVersionServer(t, fallbackBody, http.StatusOK)
+		dependency := entitybuilders.NewDependencyBuilder().
+			WithVersionURL(source.URL).
+			WithTerraformPattern().
+			WithFallbackVersion(fallback.URL, fallbackPattern).
+			BuildDependency()
+
+		// WHEN: Looking up the latest version
+		version, err := commands.LookUpLatestVersionPublic(dependency)
+
+		// THEN: Should return the source's version and leave the fallback alone
+		require.NoError(t, err)
+		assert.Equal(t, "1.2.1", version)
+		assert.Zero(t, fallbackRequests.Load())
+	})
+
+	t.Run("should use the fallback when the version source keeps answering 502", func(t *testing.T) {
+		t.Parallel()
+		// GIVEN: A version source that is down, and a fallback that works
+		source, sourceRequests := scriptedVersionServer(t, errorBody, http.StatusBadGateway)
+		fallback, _ := scriptedVersionServer(t, fallbackBody, http.StatusOK)
+		dependency := entitybuilders.NewDependencyBuilder().
+			WithVersionURL(source.URL).
+			WithTerraformPattern().
+			WithFallbackVersion(fallback.URL, fallbackPattern).
+			BuildDependency()
+
+		// WHEN: Looking up the latest version
+		version, err := commands.LookUpLatestVersionPublic(dependency)
+
+		// THEN: Should give the source its three tries, then return the fallback's version
+		require.NoError(t, err)
+		assert.Equal(t, "1.2.0", version)
+		assert.Equal(t, int32(3), sourceRequests.Load())
+	})
+
+	t.Run("should use the fallback when the version source answers without a version", func(t *testing.T) {
+		t.Parallel()
+		// GIVEN: A version source whose answer changed shape, and a fallback that works
+		source, _ := scriptedVersionServer(t, `{}`, http.StatusOK)
+		fallback, _ := scriptedVersionServer(t, fallbackBody, http.StatusOK)
+		dependency := entitybuilders.NewDependencyBuilder().
+			WithVersionURL(source.URL).
+			WithTerraformPattern().
+			WithFallbackVersion(fallback.URL, fallbackPattern).
+			BuildDependency()
+
+		// WHEN: Looking up the latest version
+		version, err := commands.LookUpLatestVersionPublic(dependency)
+
+		// THEN: Should return the fallback's version
+		require.NoError(t, err)
+		assert.Equal(t, "1.2.0", version)
+	})
+
+	t.Run("should report both failures when the fallback fails too", func(t *testing.T) {
+		t.Parallel()
+		// GIVEN: Two sources that fail in different ways
+		source, _ := scriptedVersionServer(t, "not found", http.StatusNotFound)
+		fallback, _ := scriptedVersionServer(t, "gone", http.StatusGone)
+		dependency := entitybuilders.NewDependencyBuilder().
+			WithVersionURL(source.URL).
+			WithTerraformPattern().
+			WithFallbackVersion(fallback.URL, fallbackPattern).
+			BuildDependency()
+
+		// WHEN: Looking up the latest version
+		version, err := commands.LookUpLatestVersionPublic(dependency)
+
+		// THEN: Should name each source and what it answered
+		require.ErrorContains(t, err, "HTTP 404 from "+source.URL)
+		require.ErrorContains(t, err, "HTTP 410 from "+fallback.URL)
+		assert.Empty(t, version)
+	})
+
+	t.Run("should report the failure when there is no fallback", func(t *testing.T) {
+		t.Parallel()
+		// GIVEN: A version source that fails, and no fallback
+		source, _ := scriptedVersionServer(t, "not found", http.StatusNotFound)
+		dependency := entitybuilders.NewDependencyBuilder().
+			WithVersionURL(source.URL).
+			WithTerraformPattern().
+			BuildDependency()
+
+		// WHEN: Looking up the latest version
+		_, err := commands.LookUpLatestVersionPublic(dependency)
+
+		// THEN: Should report it
+		require.ErrorContains(t, err, "HTTP 404")
+	})
+
+	t.Run("should ask the fallback when the command runs and the version source fails", func(t *testing.T) {
+		t.Parallel()
+		// GIVEN: A tool that is installed, a version source that fails, and a fallback that works
+		source, _ := scriptedVersionServer(t, "not found", http.StatusNotFound)
+		fallback, fallbackRequests := scriptedVersionServer(t, fallbackBody, http.StatusOK)
+		dependency := entitybuilders.NewDependencyBuilder().
+			WithName("Shell").
+			WithCLI("sh").
+			WithBinaryURL(source.URL+"/sh_%s").
+			WithVersionURL(source.URL).
+			WithTerraformPattern().
+			WithFallbackVersion(fallback.URL, fallbackPattern).
+			BuildDependency()
+
+		// WHEN: Executing the command
+		commands.NewInstallDependenciesCommand().Execute([]entities.Dependency{dependency})
+
+		// THEN: Should have asked the fallback once
+		assert.Equal(t, int32(1), fallbackRequests.Load())
+	})
+}
+
 func TestAuthorizeVersionRequest(t *testing.T) {
 	const token = "fixture-token-placeholder"
 

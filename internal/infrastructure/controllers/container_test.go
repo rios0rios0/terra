@@ -1,6 +1,8 @@
 package controllers_test
 
 import (
+	"net/url"
+	"regexp"
 	"testing"
 
 	"github.com/rios0rios0/terra/internal/domain/entities"
@@ -39,6 +41,34 @@ func TestRegisterProviders(t *testing.T) {
 		// THEN: Should return an error due to duplicate registration
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "already provided")
+	})
+
+	t.Run("should give Terraform a fallback version source when dependencies are provided", func(t *testing.T) {
+		t.Parallel()
+		// GIVEN: A container with all providers registered
+		container := dig.New()
+		require.NoError(t, controllers.RegisterProviders(container))
+
+		// WHEN: Reading the Terraform dependency
+		var terraform entities.Dependency
+		err := container.Invoke(func(dependencies []entities.Dependency) {
+			for _, dependency := range dependencies {
+				if dependency.CLI == "terraform" {
+					terraform = dependency
+				}
+			}
+		})
+
+		// THEN: Should point the fallback outside HashiCorp, whose services fail together
+		require.NoError(t, err)
+		fallback, err := url.Parse(terraform.FallbackVersionURL)
+		require.NoError(t, err)
+		assert.Equal(t, "api.github.com", fallback.Host)
+
+		// THEN: Should read a stable version from it, and never a prerelease
+		pattern := regexp.MustCompile(terraform.FallbackRegexVersion)
+		assert.Equal(t, "1.17.3", pattern.FindStringSubmatch(`{"tag_name":"v1.17.3","draft":false}`)[1])
+		assert.Nil(t, pattern.FindStringSubmatch(`{"tag_name":"v1.18.0-rc1","draft":false}`))
 	})
 }
 
