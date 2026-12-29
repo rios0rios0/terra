@@ -9,12 +9,14 @@ import (
 type DependencyBuilder struct {
 	*testkit.BaseBuilder
 
-	name              string
-	cli               string
-	binaryURL         string
-	versionURL        string
-	regexVersion      string
-	formattingCommand []string
+	name                 string
+	cli                  string
+	binaryURL            string
+	versionURL           string
+	regexVersion         string
+	fallbackVersionURL   string
+	fallbackRegexVersion string
+	formattingCommand    []string
 }
 
 // NewDependencyBuilder creates a new dependency builder.
@@ -58,6 +60,13 @@ func (b *DependencyBuilder) WithRegexVersion(regex string) *DependencyBuilder {
 	return b
 }
 
+// WithFallbackVersion sets the second version source and the pattern that reads it.
+func (b *DependencyBuilder) WithFallbackVersion(url, regex string) *DependencyBuilder {
+	b.fallbackVersionURL = url
+	b.fallbackRegexVersion = regex
+	return b
+}
+
 // WithFormattingCommand sets the formatting command.
 func (b *DependencyBuilder) WithFormattingCommand(cmd []string) *DependencyBuilder {
 	fmtCmd := make([]string, len(cmd))
@@ -84,12 +93,14 @@ func (b *DependencyBuilder) Build() any {
 // BuildDependency creates the dependency with a concrete return type for convenience.
 func (b *DependencyBuilder) BuildDependency() entities.Dependency {
 	return entities.Dependency{
-		Name:              b.name,
-		CLI:               b.cli,
-		BinaryURL:         b.binaryURL,
-		VersionURL:        b.versionURL,
-		RegexVersion:      b.regexVersion,
-		FormattingCommand: b.formattingCommand,
+		Name:                 b.name,
+		CLI:                  b.cli,
+		BinaryURL:            b.binaryURL,
+		VersionURL:           b.versionURL,
+		RegexVersion:         b.regexVersion,
+		FallbackVersionURL:   b.fallbackVersionURL,
+		FallbackRegexVersion: b.fallbackRegexVersion,
+		FormattingCommand:    b.formattingCommand,
 	}
 }
 
@@ -101,6 +112,8 @@ func (b *DependencyBuilder) Reset() testkit.Builder {
 	b.binaryURL = ""
 	b.versionURL = ""
 	b.regexVersion = `"version":"([^"]+)"`
+	b.fallbackVersionURL = ""
+	b.fallbackRegexVersion = ""
 	b.formattingCommand = []string{"format"}
 	return b
 }
@@ -110,12 +123,14 @@ func (b *DependencyBuilder) Clone() testkit.Builder {
 	fmtCmd := make([]string, len(b.formattingCommand))
 	copy(fmtCmd, b.formattingCommand)
 	return &DependencyBuilder{
-		BaseBuilder:       cloneBase(b.BaseBuilder),
-		name:              b.name,
-		cli:               b.cli,
-		binaryURL:         b.binaryURL,
-		versionURL:        b.versionURL,
-		regexVersion:      b.regexVersion,
-		formattingCommand: fmtCmd,
+		BaseBuilder:          cloneBase(b.BaseBuilder),
+		name:                 b.name,
+		cli:                  b.cli,
+		binaryURL:            b.binaryURL,
+		versionURL:           b.versionURL,
+		regexVersion:         b.regexVersion,
+		fallbackVersionURL:   b.fallbackVersionURL,
+		fallbackRegexVersion: b.fallbackRegexVersion,
+		formattingCommand:    fmtCmd,
 	}
 }

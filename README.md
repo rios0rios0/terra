@@ -312,8 +312,9 @@ TF_VAR_region=us-west-2
 # TERRA_DOWNLOAD_TIMEOUT=30m
 
 # Optional: Token `terra install` sends to the GitHub API, and only there, when it
-# looks up the latest Terragrunt version. Without one, GitHub allows 60 lookups an
-# hour per IP address, which machines sharing an address can use up between them.
+# looks up the latest Terragrunt version, or Terraform's while HashiCorp's version
+# service fails. Without one, GitHub allows 60 lookups an hour per IP address, which
+# machines sharing an address can use up between them.
 # If a lookup still fails, an installed tool is kept and a missing one is an error.
 # GITHUB_TOKEN=your-token
 ```

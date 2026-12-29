@@ -6,12 +6,17 @@ import (
 )
 
 type Dependency struct {
-	Name              string
-	CLI               string
-	VersionURL        string
-	BinaryURL         string
-	RegexVersion      string
-	FormattingCommand []string
+	Name         string
+	CLI          string
+	VersionURL   string
+	BinaryURL    string
+	RegexVersion string
+	// FallbackVersionURL is a second source for the latest version, asked only
+	// when VersionURL fails, and FallbackRegexVersion reads its answer. Both are
+	// optional.
+	FallbackVersionURL   string
+	FallbackRegexVersion string
+	FormattingCommand    []string
 }
 
 // GetBinaryURL returns the binary URL with platform information dynamically inserted.
