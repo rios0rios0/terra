@@ -34,7 +34,7 @@ go test -tags integration ./...  # Unit and integration tests
 
 # Run a single test / subtest
 go test ./internal/domain/commands -run TestRunFromRootCommand_Execute
-go test ./internal/domain/commands -run 'TestRunFromRootCommand_Execute/should_error_when.*'
+go test ./internal/domain/commands -run 'TestRunFromRootCommand_Execute/should_handle_empty.*'
 go test -v -run TestParallelStateCommand_Execute ./internal/domain/commands
 ```
 
