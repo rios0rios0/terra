@@ -176,9 +176,10 @@ See [Tests](https://github.com/rios0rios0/guide/wiki/Tests).
 - **BDD blocks are mandatory.** Every test body carries `// given` / `// when` / `// then`
   (`# given` / `# when` / `# then` in Python) delimiting preconditions, the action, and the
   assertions. A test without them is a finding.
-- **Descriptions follow the layer.** Commands: `"should call <listener> when …"`.
-  Controllers: `"should respond <HTTP_STATUS> when …"`. Services and repositories:
-  `"should … when …"`, with at least one success and one failure case per public method.
+- **Descriptions read `"should [behavior] when [condition]"`** in every layer (terra's
+  commands return errors rather than calling listeners, and its controllers are Cobra
+  adapters with no HTTP status), with at least one success and one failure case per
+  public method.
 - **Mock libraries are banned** — the category, not just the names: `testify/mock`,
   `golang/mock`, `mockery`, `go-sqlmock`, `httpmock`, `gock`, Mockito, EasyMock, PowerMock,
   `unittest.mock`, `pytest-mock`, `responses`, `requests-mock`, `jest.mock()` module mocking,
